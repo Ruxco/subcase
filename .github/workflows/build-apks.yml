@@ -58,7 +58,12 @@ jobs:
 
       - name: Build Release APK
         run: |
-          ./gradlew assembleRelease
+          set -o pipefail
+          if ! ./gradlew assembleRelease 2>&1 | tee /tmp/gradle-release.log; then
+            msg=$(grep -E 'FAILURE|What went wrong|FAILED|Caused by:|error:|Exception|Could not|> Task' /tmp/gradle-release.log | tail -n 30 | tr '\n' ' ' | cut -c1-1500)
+            echo "::error title=Release build failed::$msg"
+            exit 1
+          fi
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v7
