@@ -317,15 +317,14 @@ object SubStore {
                         cacheDirectory.absolutePath,
                     ).getOrThrow()
                     val downloaded = File(cacheDirectory, NodeBackendFiles.BUNDLE_NAME)
-                    NodeBackendFiles.validate(downloaded).getOrThrow()
+                    NodeBackendFiles.prepareAndValidate(downloaded).getOrThrow()
 
                     val target = NodeBackendFiles.versionDir(caseApp, version)
                     target.deleteRecursively()
                     check(target.mkdirs()) { "无法创建 Node 后端版本目录" }
-                    Files.move(
-                        downloaded.toPath(),
-                        File(target, NodeBackendFiles.BUNDLE_NAME).toPath(),
-                    )
+                    val targetBundle = File(target, NodeBackendFiles.BUNDLE_NAME)
+                    Files.move(downloaded.toPath(), targetBundle.toPath())
+                    NodeBackendFiles.markValidated(targetBundle)
 
                     localNodeBackendVersion = version
                     lastNodeBackendInstalledAt = System.currentTimeMillis()
@@ -342,7 +341,7 @@ object SubStore {
             toastIf(showToast, "Node 后端已更新到 v$version，重启服务后生效")
         }.onFailure { error ->
             Timber.e(error, "Node 后端更新失败")
-            toastIf(showToast, "Node 后端更新失败,请检查网络环境")
+            toastIf(showToast, "Node 后端更新失败：${error.message ?: "请检查网络环境"}")
         }
         return result
     }
